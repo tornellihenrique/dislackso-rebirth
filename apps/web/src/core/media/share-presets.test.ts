@@ -8,6 +8,7 @@ import {
   retunedEncodings,
   shareEncoding,
   tuningFor,
+  type EncoderKind,
   type ShareCodec,
 } from './share-presets';
 
@@ -26,33 +27,42 @@ describe('capPreset', () => {
 });
 
 describe('pickCodec', () => {
-  const only =
-    (...codecs: ShareCodec[]) =>
-    (c: ShareCodec) =>
-      codecs.includes(c);
+  const browser =
+    (hardware: ShareCodec[], software: ShareCodec[]) =>
+    (c: ShareCodec): EncoderKind | undefined =>
+      hardware.includes(c) ? 'hardware' : software.includes(c) ? 'software' : undefined;
+  const cpuOnly = browser([], ['av1', 'vp9', 'vp8', 'h264']);
 
   it('uses the choice the browser can send, and VP8 otherwise', () => {
-    expect(pickCodec('h264', 'text', only('h264', 'vp8'))).toBe('h264');
-    expect(pickCodec('av1', 'motion', only('vp8'))).toBe('vp8');
+    expect(pickCodec('h264', 'text', cpuOnly)).toBe('h264');
+    expect(pickCodec('h265', 'motion', cpuOnly)).toBe('vp8');
   });
 
-  it('picks AV1 for text and VP9 for motion by default, stepping down to what the browser has', () => {
-    const all = only('av1', 'vp9', 'vp8', 'h264');
-    expect(pickCodec('auto', 'text', all)).toBe('av1');
-    expect(pickCodec('auto', 'motion', all)).toBe('vp9');
+  it('picks AV1 for text by default, stepping down to what the browser has', () => {
+    expect(pickCodec('auto', 'text', cpuOnly)).toBe('av1');
     // Safari sends VP9 but not AV1; Firefox neither.
-    expect(pickCodec('auto', 'text', only('vp9', 'vp8', 'h264'))).toBe('vp9');
-    expect(pickCodec('auto', 'text', only('vp8', 'h264'))).toBe('vp8');
+    expect(pickCodec('auto', 'text', browser([], ['vp9', 'vp8', 'h264']))).toBe('vp9');
+    expect(pickCodec('auto', 'text', browser([], ['vp8', 'h264']))).toBe('vp8');
+  });
+
+  it('gives motion to the GPU encoder, and VP9 without one', () => {
+    const gpu = browser(['h265', 'h264'], ['av1', 'vp9', 'vp8']);
+    expect(pickCodec('auto', 'motion', gpu)).toBe('h264');
+    // Software H.264 costs more CPU than VP9.
+    expect(pickCodec('auto', 'motion', cpuOnly)).toBe('vp9');
+    expect(pickCodec('auto', 'text', gpu)).toBe('av1');
+    expect(pickCodec('h265', 'motion', gpu)).toBe('h265');
   });
 });
 
 describe('captureConstraints', () => {
-  it('asks for the preset size and caps the frame rate', () => {
+  it('asks for the preset size and captures at twice its frame rate', () => {
     expect(captureConstraints('1440p60')).toEqual({
       width: { ideal: 2560 },
       height: { ideal: 1440 },
-      frameRate: { ideal: 60, max: 60 },
+      frameRate: { ideal: 120, max: 120 },
     });
+    expect(captureConstraints('1080p30').frameRate).toEqual({ ideal: 60, max: 60 });
   });
 });
 
@@ -96,6 +106,14 @@ describe('shareEncoding', () => {
       backupCodec: 'vp8',
     });
     expect(shareEncoding('1080p30', 'vp8').backupCodec).toBeUndefined();
+  });
+
+  it('backs H.265 up with H.264 and gives H.264 more bits', () => {
+    expect(shareEncoding('1440p60', 'h265')).toMatchObject({
+      backupCodec: 'h264',
+      full: { bitrate: 10_000_000 },
+    });
+    expect(shareEncoding('1440p60', 'h264').full.bitrate).toBe(12_500_000);
   });
 });
 

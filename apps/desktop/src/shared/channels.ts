@@ -31,6 +31,7 @@ export const Channel = {
   /** Overlay page → main. */
   overlayDrawMode: 'overlay:draw-mode',
   overlayInteractive: 'overlay:interactive',
+  overlayShown: 'overlay:shown',
   overlayPageInput: 'overlay:input',
   overlayPageAction: 'overlay:action',
 } as const;

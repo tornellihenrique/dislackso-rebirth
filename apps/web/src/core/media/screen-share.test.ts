@@ -42,7 +42,7 @@ describe('retuneShare', () => {
     expect(track.applyConstraints).toHaveBeenCalledWith({
       width: { ideal: 1280 },
       height: { ideal: 720 },
-      frameRate: { ideal: 30, max: 30 },
+      frameRate: { ideal: 60, max: 60 },
     });
     expect(track.contentHint).toBe('detail');
     for (const sender of [main, backup]) {

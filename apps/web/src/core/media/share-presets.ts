@@ -8,10 +8,12 @@ export type SharePreset = (typeof SHARE_PRESETS)[number];
  */
 export type ShareTuning = 'text' | 'motion';
 
-export const SHARE_CODECS = ['vp9', 'vp8', 'h264', 'av1'] as const;
+export const SHARE_CODECS = ['vp9', 'vp8', 'h264', 'h265', 'av1'] as const;
 export type ShareCodec = (typeof SHARE_CODECS)[number];
 /** 'auto' picks the measured default for the preset's tuning. */
 export type CodecChoice = 'auto' | ShareCodec;
+/** Where the browser encodes a codec: the GPU's video encoder, or the CPU. */
+export type EncoderKind = 'hardware' | 'software';
 
 export interface PresetSpec {
   readonly width: number;
@@ -53,24 +55,47 @@ export function presetsUpTo(cap: string): SharePreset[] {
 }
 
 /**
- * The codecs 'auto' tries, per tuning, best first. Chosen from
- * measurements (docs/adr/0002-screen-share-codecs.md): AV1 keeps text at the
- * full frame rate where VP9 drops frames, and VP9 holds motion at less CPU.
+ * The codecs 'auto' tries, per tuning, best first. Chosen from measurements:
+ * AV1 keeps text at the full frame rate where VP9 drops frames
+ * (docs/adr/0002-screen-share-codecs.md). Motion is what games are shared
+ * with, and the GPU's video encoder leaves the CPU to the game
+ * (docs/adr/0005-hardware-encoding-for-games.md). H.265 is not among them:
+ * the media server assumes every Chromium decodes it, and a viewer that
+ * cannot gets no picture instead of the backup.
  */
 export const AUTO_CODECS: Readonly<Record<ShareTuning, readonly ShareCodec[]>> = {
   text: ['av1', 'vp9'],
-  motion: ['vp9'],
+  motion: ['h264', 'vp9'],
 };
 
-/** The codec to publish with: the first wanted one the browser can send, else VP8. */
+/** In software it costs more CPU than VP9, so 'auto' takes it only from the GPU. */
+const HARDWARE_ONLY: ReadonlySet<ShareCodec> = new Set(['h264']);
+
+/**
+ * The codec to publish with: the choice when the browser can send it, or for
+ * 'auto' the first wanted one it can send; VP8 otherwise.
+ */
 export function pickCodec(
   choice: CodecChoice,
   tuning: ShareTuning,
-  canSend: (codec: ShareCodec) => boolean,
+  encoder: (codec: ShareCodec) => EncoderKind | undefined,
 ): ShareCodec {
-  const wanted = choice === 'auto' ? AUTO_CODECS[tuning] : [choice];
-  return wanted.find(canSend) ?? 'vp8';
+  if (choice !== 'auto') return encoder(choice) ? choice : 'vp8';
+  const usable = (codec: ShareCodec) => {
+    const kind = encoder(codec);
+    return kind === 'hardware' || (kind === 'software' && !HARDWARE_ONLY.has(codec));
+  };
+  return AUTO_CODECS[tuning].find(usable) ?? 'vp8';
 }
+
+/**
+ * Chromium captures a screen on a timer at the frame rate asked for. At
+ * exactly the share's rate, frames a game draws between two ticks are lost
+ * (a 60 fps game shared at 40-47 fps), so the capture runs at twice the rate
+ * and the encoder keeps the preset's (maxFramerate).
+ */
+const CAPTURE_OVERSAMPLE = 2;
+const MAX_CAPTURE_FPS = 120;
 
 /**
  * getDisplayMedia constraints. The size is only ideal: browsers keep the
@@ -78,10 +103,11 @@ export function pickCodec(
  */
 export function captureConstraints(preset: SharePreset): MediaTrackConstraints {
   const p = presetSpecs[preset];
+  const fps = Math.min(MAX_CAPTURE_FPS, p.fps * CAPTURE_OVERSAMPLE);
   return {
     width: { ideal: p.width },
     height: { ideal: p.height },
-    frameRate: { ideal: p.fps, max: p.fps },
+    frameRate: { ideal: fps, max: fps },
   };
 }
 
@@ -95,8 +121,12 @@ export interface ShareLayer {
 /** How a share is encoded; screen-share.ts turns it into LiveKit publish options. */
 export interface ShareEncoding {
   readonly codec: ShareCodec;
-  /** VP8 is decoded everywhere; viewers that cannot decode the codec get it. */
-  readonly backupCodec: 'vp8' | undefined;
+  /**
+   * What viewers that cannot decode the codec get: H.264 for H.265 (every
+   * browser decodes it, and a GPU that encodes H.265 encodes it too), VP8
+   * for the rest.
+   */
+  readonly backupCodec: 'vp8' | 'h264' | undefined;
   readonly full: ShareLayer;
   /** The layer grid tiles and thumbnails subscribe to. */
   readonly low: ShareLayer;
@@ -107,6 +137,9 @@ export interface ShareEncoding {
 }
 
 const LOW_LAYER_MIN_BITRATE = 300_000;
+
+/** H.264 needs more bits than VP9 and H.265 for the same picture. */
+const BITRATE_FACTOR: Partial<Record<ShareCodec, number>> = { h264: 1.25 };
 
 /**
  * A live sender's encodings for another preset: the last is the full layer,
@@ -139,12 +172,12 @@ export function retunedEncodings(
  */
 export function shareEncoding(preset: SharePreset, codec: ShareCodec): ShareEncoding {
   const p = presetSpecs[preset];
-  const { bitrate } = p;
+  const bitrate = Math.round(p.bitrate * (BITRATE_FACTOR[codec] ?? 1));
   const text = tuningFor(preset) === 'text';
   const svc = codec === 'vp9' || codec === 'av1';
   return {
     codec,
-    backupCodec: codec === 'vp8' ? undefined : 'vp8',
+    backupCodec: codec === 'vp8' ? undefined : codec === 'h265' ? 'h264' : 'vp8',
     full: { width: p.width, height: p.height, fps: p.fps, bitrate },
     low: {
       width: Math.round(p.width / 2),

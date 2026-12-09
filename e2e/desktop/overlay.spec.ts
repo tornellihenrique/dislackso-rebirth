@@ -138,9 +138,11 @@ test('the desktop app shares a screen through its own picker, with an overlay on
         top: w.isAlwaysOnTop(),
         protected: w.isContentProtected(),
         focusable: w.isFocusable(),
+        // Nothing is drawn yet: a game in front keeps the screen to itself.
+        shown: w.isVisible(),
       })),
   );
-  expect(shape).toEqual([{ top: true, protected: true, focusable: false }]);
+  expect(shape).toEqual([{ top: true, protected: true, focusable: false, shown: false }]);
 });
 
 test("a viewer's stroke shows on the sharer's real screen, and not twice in the video", async () => {
@@ -163,6 +165,13 @@ test("a viewer's stroke shows on the sharer's real screen, and not twice in the 
   await ana.page.mouse.up();
 
   await expect.poll(() => overlay.locator('#ink').getAttribute('data-strokes')).toBe('1');
+  expect(
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().some(
+        (w) => w.webContents.getURL().includes('/overlay/') && w.isVisible(),
+      ),
+    ),
+  ).toBe(true);
   const inked = await overlay.locator('#ink').evaluate((c: HTMLCanvasElement) => {
     const data = c.getContext('2d')?.getImageData(c.width / 2 - 3, c.height / 2 - 3, 7, 7).data;
     let max = 0;

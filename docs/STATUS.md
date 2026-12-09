@@ -188,6 +188,25 @@ merged and in use.
 
 ## Done
 
+### Phase 7 — Smooth screen sharing while gaming
+
+- **Fixed: a share fell apart while the sharer played a demanding game.** Measured with a new
+  `task bench:load` (the desktop app shares while a stand-in game runs in front): a 60 fps game
+  was shared at 40–47 fps, and at 13 fps once the game kept every CPU thread busy. Now 48–54 fps
+  in the same tests, and 60 fps idle ([ADR 0005](adr/0005-hardware-encoding-for-games.md)).
+- **Automatic uses the graphics card's video encoder for 60 fps** (H.264 through NVENC, AMF or
+  Quick Sync), leaving the CPU to the game; VP9 where there is none. Dislackso's H.264 had always
+  been encoded in software: offers now put H.264 High first, which the media server then picks.
+- **The screen is captured at twice the frame rate sent**, so frames a game draws between two
+  captures are no longer lost.
+- **The desktop app runs above normal CPU priority during calls.**
+- **The sharer's game runs as without a share**: besides the CPU the GPU encoder saves, the drawing
+  overlay is on screen only while someone draws, so nothing covers the game (a window on top makes
+  Windows composite a full-screen game, costing frames and variable refresh). Its toolbar comes
+  with it; the sharer's own drawing and Stop sharing are in the app.
+- **H.265 (HEVC) can be chosen** in Settings → Screen share, with H.264 as backup; it is not
+  automatic, as viewers without an H.265 decoder see no picture.
+
 ### Phase 7 — Microphone choice
 
 - **Fixed: the chosen microphone was ignored**, on joining and when changed in a call. Chromium
@@ -846,6 +865,12 @@ merged and in use.
 
 - No ledger decision was changed (D10: a thin Electron shell loading the instance). ARCHITECTURE
   §16.3–16.5 updated with what was built.
+- **Motion shares go to the GPU's encoder** ([ADR 0005](adr/0005-hardware-encoding-for-games.md),
+  changing ADR 0002's VP9 default for 60 fps): H.264 High in hardware, else VP9. H.265 stays a
+  manual choice because LiveKit's server judges decoding by the browser and gives viewers that
+  cannot decode it no picture instead of the backup. Raising the app's GPU scheduling priority
+  and switching between Windows Graphics Capture and DXGI duplication made no difference, so
+  neither is done.
 - **The camera is always allowed**, without the instance switch §9.6 planned (off by default):
   the owner wanted it on for the team, and a switch nobody turns off only adds a step. Each
   camera sends about 2.3 Mbit/s with its smaller layers and, for people on the relay, counts against its budget.
@@ -1083,6 +1108,23 @@ merged and in use.
 - **DuckDNS gets an IPv4 record only,** which every client can reach.
 
 ## Manual test script
+
+### Screen sharing while gaming
+
+Prerequisites: a PC with a graphics card, a demanding game, a friend watching.
+
+1. Settings → Screen share: 1440p60, codec Automatic. Share the screen and press Ctrl+Shift+S on
+   your own preview: the codec is H.264 and the encoder names the graphics card (NVIDIA, AMD or
+   Intel), not OpenH264.
+2. Start the game full screen and play for a few minutes. Your friend's stats overlay on your
+   share stays near 60 fps (or near the game's own frame rate, if lower), without freezes.
+3. Task Manager → Details while in the call: the Dislackso processes show priority Above normal;
+   after leaving the call, Normal.
+4. Compare the game's own frame rate (its counter, or the NVIDIA/AMD overlay) before and while
+   sharing: about the same. While nobody draws, no Dislackso window is over the game; when your
+   friend draws on your share, the ink and the overlay toolbar appear, and go away 1.5 s after the
+   ink does.
+5. Optional: choose H.265 and share again; a friend whose graphics card decodes H.265 sees it.
 
 ### Microphone choice
 
