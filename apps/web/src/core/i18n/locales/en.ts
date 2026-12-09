@@ -857,13 +857,14 @@ export const en = {
       stats: 'Show stream stats on every screen (Ctrl+Shift+S)',
       advanced: 'Advanced',
       codecHint:
-        'Automatic uses AV1 at 30 fps and VP9 at 60 fps, which worked best in our measurements. Viewers whose browser cannot decode the choice get VP8.',
+        "Automatic uses AV1 at 30 fps. At 60 fps it uses your graphics card's video encoder with H.264, so a game keeps the processor; without one, VP9. H.265 looks better at the same bandwidth, but only viewers whose graphics card decodes it see the picture.",
       codec: 'Video codec',
       codecs: {
         auto: 'Automatic (recommended)',
         vp9: 'VP9',
         vp8: 'VP8',
         h264: 'H.264',
+        h265: 'H.265 (HEVC)',
         av1: 'AV1 (experimental)',
       },
     },

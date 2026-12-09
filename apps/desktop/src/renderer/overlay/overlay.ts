@@ -10,6 +10,8 @@ import type { OverlayLabels, OverlayOpen } from '@dislackso/desktop-bridge';
 const api = window.overlay;
 /** The toolbar fades after this long without the pointer on it. */
 const IDLE_MS = 3000;
+/** The window stays this long after the last ink, so strokes in a row do not flicker it. */
+const HIDE_AFTER_MS = 1500;
 
 const icons = {
   pen: '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>',
@@ -50,10 +52,39 @@ function draw(): void {
     { nameOf: (id) => names[id], showTags: nameTags, now: performance.now() },
   );
   canvas.dataset.strokes = String(scene.strokes.length);
+  showFor(hasInk(scene));
   if (engine?.active(target)) frame = requestAnimationFrame(draw);
 }
 
+function hasInk(scene: Scene): boolean {
+  return scene.strokes.length + scene.lasers.length + scene.tags.length > 0;
+}
+
+let shown = false;
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
+/** On screen only while there is ink or draw mode is on: a game in front keeps the screen otherwise. */
+function showFor(ink: boolean): void {
+  if (ink || drawing) {
+    clearTimeout(hideTimer);
+    hideTimer = undefined;
+    if (!shown) {
+      shown = true;
+      api.setShown(true);
+      wake();
+    }
+    return;
+  }
+  if (!shown || hideTimer !== undefined) return;
+  hideTimer = setTimeout(() => {
+    hideTimer = undefined;
+    shown = false;
+    api.setShown(false);
+  }, HIDE_AFTER_MS);
+}
+
 function kick(): void {
+  // Checked here too: a window that was never shown may get no animation frames.
+  showFor(hasInk(engine?.scene(target) ?? empty));
   if (frame === 0) frame = requestAnimationFrame(draw);
 }
 
@@ -82,6 +113,7 @@ function setDrawing(on: boolean, labels: OverlayLabels, pen: HTMLButtonElement):
   }
   api.setDrawMode(on);
   wake();
+  kick();
 }
 
 function button(icon: string, label: string, onClick: () => void): HTMLButtonElement {

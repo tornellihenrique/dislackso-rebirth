@@ -9,7 +9,9 @@ import { SETUP_TOKEN } from './tests/fixtures';
 // Screen share measurements (task bench:share), on a hub of their own.
 const port = Number(process.env.BENCH_HUB_PORT ?? 7398);
 const exe = process.platform === 'win32' ? '.exe' : '';
-const hubBinary = fileURLToPath(new URL(`../bin/hub${exe}`, import.meta.url));
+// A hub running from bin/ locks that file on Windows; BENCH_HUB_BINARY points at another build.
+const hubBinary =
+  process.env.BENCH_HUB_BINARY ?? fileURLToPath(new URL(`../bin/hub${exe}`, import.meta.url));
 const liveKitBinary = fileURLToPath(new URL(`../.tools/bin/livekit-server${exe}`, import.meta.url));
 const liveKitFlags = [
   `--livekit-binary "${liveKitBinary}"`,

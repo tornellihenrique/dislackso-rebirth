@@ -20,6 +20,9 @@ const api: OverlayPageApi = {
   setInteractive: (on) => {
     ipcRenderer.send(Channel.overlayInteractive, on);
   },
+  setShown: (on) => {
+    ipcRenderer.send(Channel.overlayShown, on);
+  },
   input: (input) => {
     ipcRenderer.send(Channel.overlayPageInput, input);
   },

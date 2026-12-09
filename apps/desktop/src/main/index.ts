@@ -43,6 +43,7 @@ import {
 import { firstServer, knownOrigins, probe } from './known';
 import { OverlayWindow } from './overlay';
 import { ScreenPicker } from './picker';
+import { CallPriority } from './priority';
 import { allowPermission, externalLink, sameOrigin } from './security';
 import { shellStrings, updateCheckText } from './strings';
 import { AppTray } from './tray';
@@ -107,6 +108,7 @@ const hotkeys = new GlobalHotkeys(
   // macOS lets an app watch the keyboard only once the user allows it.
   () => process.platform !== 'darwin' || systemPreferences.isTrustedAccessibilityClient(false),
 );
+const priority = new CallPriority(() => app.getAppMetrics().map((m) => m.pid));
 const tray = new AppTray({
   open: () => {
     showWindow();
@@ -249,6 +251,7 @@ function openInstance(origin: string): void {
       overlay.close();
       void hotkeys.register([]);
       tray.setVoiceState(undefined);
+      priority.setInCall(false);
     }
   });
   wc.on('did-start-navigation', (details) => {
@@ -256,6 +259,7 @@ function openInstance(origin: string): void {
     if (details.isMainFrame && !details.isSameDocument) {
       void hotkeys.register([]);
       tray.setVoiceState(undefined);
+      priority.setInCall(false);
     }
   });
   void win.loadURL(`${origin}/`);
@@ -338,7 +342,9 @@ function registerIpc(): void {
   });
   ipcMain.on(Channel.trayState, (e, raw: unknown) => {
     const state = parseTrayVoiceState(raw);
-    if (fromInstance(e) && state) tray.setVoiceState(state);
+    if (!fromInstance(e) || !state) return;
+    tray.setVoiceState(state);
+    priority.setInCall(state.inCall);
   });
 
   ipcMain.handle(Channel.overlayOpen, async (e, raw: unknown) => {
@@ -366,6 +372,9 @@ function registerIpc(): void {
   });
   ipcMain.on(Channel.overlayInteractive, (e, on: unknown) => {
     if (overlay.owns(e.sender)) overlay.setInteractive(on === true);
+  });
+  ipcMain.on(Channel.overlayShown, (e, on: unknown) => {
+    if (overlay.owns(e.sender)) overlay.setShown(on === true);
   });
   ipcMain.on(Channel.overlayPageInput, (e, raw: unknown) => {
     const input = parseOverlayInput(raw);

@@ -68,6 +68,8 @@ export interface OverlayPageApi {
   setDrawMode(on: boolean): void;
   /** The pointer is over the toolbar, which needs its clicks. */
   setInteractive(on: boolean): void;
+  /** Whether the window is on screen: only while there is ink or draw mode is on. */
+  setShown(on: boolean): void;
   input(input: OverlayInput): void;
   action(action: OverlayAction): void;
 }

@@ -866,13 +866,14 @@ export const ptBR: Messages = {
       stats: 'Mostrar estatísticas em todas as telas (Ctrl+Shift+S)',
       advanced: 'Avançado',
       codecHint:
-        'O automático usa AV1 a 30 fps e VP9 a 60 fps, que se saíram melhor nas medições. Quem não consegue decodificar a escolha recebe VP8.',
+        'O automático usa AV1 a 30 fps. A 60 fps usa o codificador de vídeo da placa de vídeo com H.264, para o jogo ficar com o processador; sem ele, VP9. O H.265 fica melhor com a mesma banda, mas só quem tem placa de vídeo que o decodifica vê a imagem.',
       codec: 'Codec de vídeo',
       codecs: {
         auto: 'Automático (recomendado)',
         vp9: 'VP9',
         vp8: 'VP8',
         h264: 'H.264',
+        h265: 'H.265 (HEVC)',
         av1: 'AV1 (experimental)',
       },
     },

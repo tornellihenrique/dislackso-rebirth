@@ -9,6 +9,7 @@ import {
   type TrackPublishOptions,
 } from 'livekit-client';
 
+import { preferH264HighInOffers } from './h264-profile';
 import { ShareError, type ShareFailure } from './share-error';
 import {
   captureConstraints,
@@ -17,6 +18,7 @@ import {
   shareEncoding,
   tuningFor,
   type CodecChoice,
+  type EncoderKind,
   type ShareCodec,
   type SharePreset,
 } from './share-presets';
@@ -40,13 +42,23 @@ export interface LocalShare {
   readonly stoppedInBrowser: () => boolean;
 }
 
-const mimes: Readonly<Record<'vp8' | 'h264', string>> = { vp8: 'video/vp8', h264: 'video/h264' };
-
-function canSend(codec: ShareCodec): boolean {
-  if (codec === 'vp9') return supportsVP9();
-  if (codec === 'av1') return supportsAV1();
-  const caps = RTCRtpSender.getCapabilities('video');
-  return caps?.codecs.some((c) => c.mimeType.toLowerCase() === mimes[codec]) ?? false;
+/**
+ * Where this browser would encode the codec. Chromium has no software H.265
+ * encoder, and its software H.264 one (OpenH264) offers only the Baseline
+ * and Main profiles: H.265, or H.264 High, on offer means a GPU encoder.
+ */
+function encoderFor(codec: ShareCodec): EncoderKind | undefined {
+  if (codec === 'vp9') return supportsVP9() ? 'software' : undefined;
+  if (codec === 'av1') return supportsAV1() ? 'software' : undefined;
+  const caps = (RTCRtpSender.getCapabilities('video')?.codecs ?? []).filter(
+    (c) => c.mimeType.toLowerCase() === `video/${codec}`,
+  );
+  if (caps.length === 0) return undefined;
+  if (codec === 'h265') return 'hardware';
+  if (codec === 'h264' && caps.some((c) => /profile-level-id=64/i.test(c.sdpFmtpLine ?? ''))) {
+    return 'hardware';
+  }
+  return 'software';
 }
 
 function failure(err: unknown): ShareFailure {
@@ -119,7 +131,8 @@ export async function startShare(room: Room, req: ShareRequest): Promise<LocalSh
     { once: true },
   );
   const preset = req.preset();
-  const enc = shareEncoding(preset, pickCodec(req.codec, tuningFor(preset), canSend));
+  const enc = shareEncoding(preset, pickCodec(req.codec, tuningFor(preset), encoderFor));
+  if (enc.codec === 'h264' || enc.backupCodec === 'h264') preferH264HighInOffers();
   videoTrack.contentHint = enc.contentHint;
   // Desktop sources ignore some constraints given at capture time.
   await videoTrack.applyConstraints(captureConstraints(preset)).catch(() => undefined);

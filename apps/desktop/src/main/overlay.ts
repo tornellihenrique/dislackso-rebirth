@@ -16,6 +16,7 @@ export interface OverlayPage {
  */
 export class OverlayWindow {
   private win: BrowserWindow | undefined;
+  private bounds: Display['bounds'] | undefined;
   private drawing = false;
 
   constructor(private readonly page: OverlayPage) {}
@@ -65,11 +66,28 @@ export class OverlayWindow {
     win.on('closed', () => {
       if (this.win === win) this.win = undefined;
     });
+    this.bounds = display.bounds;
     await this.page.load(win);
     if (win.isDestroyed()) return;
-    // Windows may move a new window to fit DPI; this puts it back on the display.
-    win.setBounds(display.bounds);
+    // The page shows the window once there is something to draw.
     this.send({ type: 'open', open });
+  }
+
+  /**
+   * Shows the window while it has ink or draw mode is on, and hides it
+   * otherwise: any window on top of a full-screen game makes Windows
+   * composite the game instead of letting it present directly, which costs
+   * the game frames and variable refresh.
+   */
+  setShown(on: boolean): void {
+    const win = this.win;
+    if (!win || win.isDestroyed() || on === win.isVisible()) return;
+    if (!on) {
+      win.hide();
+      return;
+    }
+    // Windows may move a window to fit DPI; this puts it back on the display.
+    if (this.bounds) win.setBounds(this.bounds);
     win.showInactive();
   }
 
