@@ -71,8 +71,11 @@ function rpc(
  * Sets up a fresh instance: the admin, `members` more accounts, and a server
  * everyone is in. Returns the accounts (admin first) and its voice channel.
  */
+/** Every bench account's password, for signing in through a login form. */
+export const BENCH_PASSWORD = 'bench horse staple battery';
+
 export async function createBench(base: URL, setupToken: string, members: number): Promise<Bench> {
-  const password = 'bench horse staple battery';
+  const password = BENCH_PASSWORD;
   const admin = { username: 'benchadmin', password };
   const setup = await rpc(base, 'SetupService/CompleteSetup', {
     token: setupToken,

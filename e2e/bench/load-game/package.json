@@ -1,0 +1,5 @@
+{
+  "name": "dislackso-load-game",
+  "private": true,
+  "main": "main.cjs"
+}

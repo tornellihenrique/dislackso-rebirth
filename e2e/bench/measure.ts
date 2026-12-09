@@ -123,7 +123,12 @@ export function snapshot(page: Page): Promise<Snapshot> {
       const all: Record<string, unknown>[] = [];
       report.forEach((s: Record<string, unknown>) => {
         all.push(s);
-        if (s.type === 'codec') codecs.set(String(s.id), String(s.mimeType));
+        if (s.type === 'codec') {
+          // H.264's profile decides whether browsers encode it in hardware.
+          const fmtp = typeof s.sdpFmtpLine === 'string' ? s.sdpFmtpLine : '';
+          const profile = /profile-level-id=(\w+)/.exec(fmtp)?.[1];
+          codecs.set(String(s.id), String(s.mimeType) + (profile ? ` ${profile}` : ''));
+        }
         if (
           s.type === 'candidate-pair' &&
           s.nominated === true &&

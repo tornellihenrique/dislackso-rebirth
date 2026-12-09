@@ -228,4 +228,11 @@ tasks:
     deps: [build]
     cmds:
       - pnpm --filter @dislackso/e2e exec playwright install chromium
-      - pnpm --filter @dislackso/e2e exec playwright test -c playwright.bench.config.ts
+      - pnpm --filter @dislackso/e2e exec playwright test -c playwright.bench.config.ts bench/share.bench.ts
+
+  bench:load:
+    desc: Share this screen from the desktop app while a stand-in game runs (Windows; writes e2e/bench-results/); takes ~8 minutes
+    deps: [build]
+    cmds:
+      - pnpm --filter @dislackso/e2e exec playwright install chromium
+      - pnpm --filter @dislackso/e2e exec playwright test -c playwright.bench.config.ts bench/load.bench.ts

@@ -24,14 +24,17 @@ function withEnv(extra: Record<string, string>): Record<string, string> {
  * The desktop app from its build output, or the packaged app that
  * E2E_DESKTOP_EXE points at (apps/desktop/dist/win-unpacked/Dislackso.exe).
  */
-export function launchDesktop(env: Record<string, string>): Promise<ElectronApplication> {
+export function launchDesktop(
+  env: Record<string, string>,
+  extraArgs: readonly string[] = [],
+): Promise<ElectronApplication> {
   // The tests read English labels, whatever this machine's language.
   const lang = '--lang=en-US';
   const packaged = process.env.E2E_DESKTOP_EXE;
   if (packaged) {
     return electron.launch({
       executablePath: packaged,
-      args: [lang],
+      args: [lang, ...extraArgs],
       env: withEnv(env),
     });
   }
@@ -39,7 +42,7 @@ export function launchDesktop(env: Record<string, string>): Promise<ElectronAppl
   const electronPath = createRequire(join(desktopDir, 'package.json'))('electron') as string;
   return electron.launch({
     executablePath: electronPath,
-    args: [join(desktopDir, 'out/main/index.js'), lang],
+    args: [join(desktopDir, 'out/main/index.js'), lang, ...extraArgs],
     env: withEnv(env),
   });
 }
