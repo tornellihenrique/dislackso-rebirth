@@ -40,6 +40,7 @@ import {
   remember,
   type SavedInstances,
 } from './instances';
+import { readIntegratedGpu, writeIntegratedGpu } from './graphics';
 import { firstServer, knownOrigins, probe } from './known';
 import { OverlayWindow } from './overlay';
 import { ScreenPicker } from './picker';
@@ -67,6 +68,10 @@ app.setPath(
   'userData',
   process.env.DSX_USER_DATA ?? join(app.getPath('appData'), 'Dislackso Desktop'),
 );
+
+const graphicsFile = () => join(app.getPath('userData'), 'graphics.json');
+// Chromium picks its graphics card while starting, so a change needs a restart.
+if (readIntegratedGpu(graphicsFile())) app.commandLine.appendSwitch('force_low_power_gpu');
 
 function loadPage(win: BrowserWindow, name: 'launcher' | 'overlay'): Promise<void> {
   const dev = process.env.ELECTRON_RENDERER_URL;
@@ -324,6 +329,18 @@ function registerIpc(): void {
   });
   ipcMain.handle(Channel.sources, (e) => (fromInstance(e) ? picker.list() : []));
   ipcMain.handle(Channel.appVersion, () => app.getVersion());
+  ipcMain.handle(Channel.integratedGpu, (e) =>
+    fromInstance(e) ? readIntegratedGpu(graphicsFile()) : true,
+  );
+  ipcMain.handle(Channel.setIntegratedGpu, async (e, on: unknown) => {
+    if (fromInstance(e) && typeof on === 'boolean') await writeIntegratedGpu(graphicsFile(), on);
+  });
+  ipcMain.on(Channel.restart, (e) => {
+    if (!fromInstance(e)) return;
+    quitting = true;
+    app.relaunch();
+    app.quit();
+  });
   ipcMain.handle(Channel.updatesCheck, (e) =>
     fromInstance(e) ? updater.check() : { status: 'failed' },
   );

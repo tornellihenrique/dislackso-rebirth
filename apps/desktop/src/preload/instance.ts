@@ -52,6 +52,13 @@ if (ipcRenderer.sendSync(Channel.bridgeAllowed) === true) {
       version: () => ipcRenderer.invoke(Channel.appVersion),
       check: () => ipcRenderer.invoke(Channel.updatesCheck),
     },
+    graphics: {
+      integrated: () => ipcRenderer.invoke(Channel.integratedGpu),
+      setIntegrated: (on) => ipcRenderer.invoke(Channel.setIntegratedGpu, on),
+      restart: () => {
+        ipcRenderer.send(Channel.restart);
+      },
+    },
     hotkeys: {
       register: (bindings) => ipcRenderer.invoke(Channel.hotkeysRegister, bindings),
       onAction: (cb) =>

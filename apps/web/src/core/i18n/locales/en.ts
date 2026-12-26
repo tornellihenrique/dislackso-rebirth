@@ -699,6 +699,12 @@ export const en = {
     desktop: {
       title: 'Desktop app',
       notDesktop: 'These settings are in the desktop app.',
+      graphics: 'Graphics',
+      graphicsHint:
+        'On computers with two graphics cards, Dislackso uses the integrated one, so a game keeps the main card to itself and calls and shares stay smooth while you play.',
+      integratedGpu: 'Use the integrated graphics card',
+      restartToApply: 'Restart the app to apply it.',
+      restart: 'Restart now',
       updates: 'Updates',
       version: 'Version {{version}}',
       check: 'Check for updates',
