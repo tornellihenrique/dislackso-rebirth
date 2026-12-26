@@ -230,6 +230,14 @@ tasks:
       - pnpm --filter @dislackso/e2e exec playwright install chromium
       - pnpm --filter @dislackso/e2e exec playwright test -c playwright.bench.config.ts bench/share.bench.ts
 
+  bench:memory:
+    desc: A call next to a DirectX stand-in game that fills video memory (Windows with an NVIDIA card, cargo; writes e2e/bench-results/); takes ~2 minutes
+    deps: [build]
+    cmds:
+      - cargo build --release --locked --manifest-path e2e/bench/dxgame/Cargo.toml
+      - pnpm --filter @dislackso/e2e exec playwright install chromium
+      - pnpm --filter @dislackso/e2e exec playwright test -c playwright.bench.config.ts bench/memory.bench.ts
+
   bench:load:
     desc: Share this screen from the desktop app while a stand-in game runs (Windows; writes e2e/bench-results/); takes ~8 minutes
     deps: [build]

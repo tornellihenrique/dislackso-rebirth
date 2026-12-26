@@ -35,3 +35,6 @@ Thumbs.db
 .idea/
 *.log
 e2e/bench-results/
+
+# The bench stand-in game (task bench:memory)
+e2e/bench/dxgame/target/
