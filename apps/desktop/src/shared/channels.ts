@@ -14,6 +14,9 @@ export const Channel = {
   overlayAction: 'desktop:overlay-action',
   appVersion: 'desktop:app-version',
   updatesCheck: 'desktop:updates-check',
+  integratedGpu: 'desktop:integrated-gpu',
+  setIntegratedGpu: 'desktop:set-integrated-gpu',
+  restart: 'desktop:restart',
   hotkeysRegister: 'desktop:hotkeys-register',
   /** Main → instance page: { action, pressed }. */
   hotkeyAction: 'desktop:hotkey-action',

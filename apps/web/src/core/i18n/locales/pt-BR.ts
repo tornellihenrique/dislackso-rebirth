@@ -702,6 +702,12 @@ export const ptBR: Messages = {
     desktop: {
       title: 'App para desktop',
       notDesktop: 'Estas configurações ficam no app para desktop.',
+      graphics: 'Placa de vídeo',
+      graphicsHint:
+        'Em computadores com duas placas de vídeo, o Dislackso usa a integrada, para o jogo ficar com a principal só para ele e as chamadas e telas continuarem fluidas enquanto você joga.',
+      integratedGpu: 'Usar a placa de vídeo integrada',
+      restartToApply: 'Reinicie o app para aplicar.',
+      restart: 'Reiniciar agora',
       updates: 'Atualizações',
       version: 'Versão {{version}}',
       check: 'Procurar atualizações',

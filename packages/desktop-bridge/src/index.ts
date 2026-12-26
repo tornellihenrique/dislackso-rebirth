@@ -104,6 +104,16 @@ export interface UpdatesApi {
   check(): Promise<UpdateCheck>;
 }
 
+export interface GraphicsApi {
+  /**
+   * Whether the app uses the integrated graphics card, on computers with two,
+   * so a game keeps the main one's memory. Changes apply after a restart.
+   */
+  integrated(): Promise<boolean>;
+  setIntegrated(on: boolean): Promise<void>;
+  restart(): void;
+}
+
 /** What the shell's global keys and its tray menu ask of the web app. */
 export type HotkeyAction =
   'toggleMute' | 'toggleDeafen' | 'toggleShare' | 'disconnect' | 'pushToTalk';
@@ -149,6 +159,8 @@ export interface DesktopBridge {
   readonly overlay: OverlayApi;
   /** Missing in apps older than it; the web app then offers no update check. */
   readonly updates?: UpdatesApi;
+  /** Missing in apps older than it, which always use the main graphics card. */
+  readonly graphics?: GraphicsApi;
   /** Missing in apps older than it; shortcuts then work only in the window. */
   readonly hotkeys?: HotkeysApi;
 }

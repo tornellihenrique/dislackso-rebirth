@@ -35,6 +35,26 @@ describe('DesktopPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent("Couldn't check for updates.");
   });
 
+  it('switches the graphics card and offers the restart it needs', async () => {
+    const user = userEvent.setup();
+    const setIntegrated = vi.fn(() => Promise.resolve());
+    const restart = vi.fn();
+    const desktop = {
+      ...bridge(() => Promise.resolve({ status: 'current', version: '0.11.0' })),
+      graphics: { integrated: () => Promise.resolve(true), setIntegrated, restart },
+    };
+    await renderWithProviders(<DesktopPage />, { services: { desktop } });
+
+    const box = await screen.findByRole('checkbox', { name: 'Use the integrated graphics card' });
+    expect(box).toBeChecked();
+    expect(screen.queryByRole('button', { name: 'Restart now' })).not.toBeInTheDocument();
+    await user.click(box);
+    expect(setIntegrated).toHaveBeenCalledWith(false);
+    expect(box).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Restart now' }));
+    expect(restart).toHaveBeenCalled();
+  });
+
   it('says where the settings are in a browser', async () => {
     await renderWithProviders(<DesktopPage />);
     expect(screen.getByText('These settings are in the desktop app.')).toBeInTheDocument();

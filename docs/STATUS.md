@@ -188,6 +188,18 @@ merged and in use.
 
 ## Done
 
+### Phase 7 — The app keeps off the game's graphics card
+
+- **Fixed: with a heavy game focused, friends' screens and your own share dropped to a few frames
+  a second, and came back when Dislackso was focused.** The game fills the graphics card's memory,
+  and Windows then keeps only the focused program's data on the card. The desktop app now uses the
+  integrated graphics card, on computers with two, whose memory the game does not touch
+  ([ADR 0006](adr/0006-integrated-gpu.md)). With the card full and the game focused, the app draws
+  46 of a friend's 60 fps instead of 5 and sends twice as much of its own share.
+- **Settings → Desktop → Graphics** turns it off for computers whose integrated card is too weak;
+  the change takes a restart, which the page offers.
+- New `task bench:memory`: the app next to a DirectX stand-in game that fills video memory.
+
 ### Phase 7 — Smooth screen sharing while gaming
 
 - **Fixed: a share fell apart while the sharer played a demanding game.** Measured with a new
@@ -865,6 +877,9 @@ merged and in use.
 
 - No ledger decision was changed (D10: a thin Electron shell loading the instance). ARCHITECTURE
   §16.3–16.5 updated with what was built.
+- **The desktop app runs on the integrated graphics card** by default
+  ([ADR 0006](adr/0006-integrated-gpu.md)). GPU priority and a video memory reservation for the
+  app were tried first and did not help reliably once the card was full.
 - **Motion shares go to the GPU's encoder** ([ADR 0005](adr/0005-hardware-encoding-for-games.md),
   changing ADR 0002's VP9 default for 60 fps): H.264 High in hardware, else VP9. H.265 stays a
   manual choice because LiveKit's server judges decoding by the browser and gives viewers that
@@ -1108,6 +1123,18 @@ merged and in use.
 - **DuckDNS gets an IPv4 record only,** which every client can reach.
 
 ## Manual test script
+
+### Gaming with the graphics card full
+
+Prerequisites: a laptop or PC with an integrated and a main graphics card, a game that fills the
+main card's memory (highest textures), a friend sharing their screen.
+
+1. Settings → Desktop → Graphics: "Use the integrated graphics card" is on. Task Manager →
+   Details, column GPU engine: Dislackso's processes are on the integrated card (GPU 0 or 1, the
+   one the game is not on).
+2. In a call, share your screen and watch the friend's, with their Dislackso showing yours. Start
+   the game and play with it focused: the friend's screen stays smooth, and so does your share in it.
+3. Turn the option off, restart when asked, and compare: with the game focused both drop.
 
 ### Screen sharing while gaming
 
